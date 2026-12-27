@@ -1,0 +1,43 @@
+name: Vanguard APK
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Video.cpp dosyasini al
+        uses: actions/checkout@v5
+
+      - name: Proje kaynaklarini indir
+        run: |
+          git clone --recursive https://github.com/Velaron/cs16-client game
+          cp Video.cpp game/3rdparty/mainui_cpp/menus/Video.cpp
+
+      - name: Java kur
+        uses: actions/setup-java@v6
+        with:
+          java-version: 21
+          distribution: temurin
+
+      - name: APK derle
+        working-directory: game/android
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew assembleGitDebug --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+          cp app/build/outputs/apk/git/debug/app-git-debug.apk "$GITHUB_WORKSPACE/Vanguard.apk"
+
+      - name: APK yukle
+        uses: actions/upload-artifact@v7
+        with:
+          name: Vanguard-APK
+          path: Vanguard.apk
+
+      - name: Hata kaydini yukle
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: hata-kaydi
+          path: build.log
